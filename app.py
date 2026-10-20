@@ -1,15 +1,20 @@
-import os, subprocess, json, requests, math
+import os, subprocess, json, requests, math, shutil
 from flask import Flask, jsonify, render_template, request
 from datetime import datetime
 
 app = Flask(__name__)
 
-API_KEY    = "JM3NRRMK00F2TKCJ"   # ← paste your key here
+API_KEY    = os.environ.get("ALPHA_VANTAGE_API_KEY", "")
 CACHE_FILE = "cache.json"
-C_BINARY   = "algorithms/main"
+C_BINARY   = os.path.join("algorithms", "main.exe" if os.name == "nt" else "main")
 
-# ── compile C on startup ──────────────────────────────────────────
-os.system("gcc -o algorithms/main algorithms/main.c")
+# Compile the algorithm helper when GCC is available. The repository does not
+# depend on a pre-built platform-specific binary.
+if shutil.which("gcc"):
+    subprocess.run(
+        ["gcc", "-O2", "-o", C_BINARY, "algorithms/main.c"],
+        check=True,
+    )
 
 # ── simple file cache ─────────────────────────────────────────────
 def load_cache():
@@ -31,6 +36,12 @@ def fetch_prices(symbol):
     if key in cache:
         print(f"[CACHE] Using cached data for {symbol}")
         return cache[key]
+
+    if not API_KEY:
+        print("[WARN] ALPHA_VANTAGE_API_KEY is not set — using sample data")
+        return [100.0, 92.0, 110.0, 85.0, 120.0, 78.0, 130.0, 95.0, 115.0, 88.0,
+                125.0, 105.0, 140.0, 98.0, 135.0, 112.0, 145.0, 102.0, 138.0, 118.0,
+                150.0, 108.0, 142.0, 122.0, 155.0, 115.0, 148.0, 125.0, 160.0, 130.0]
 
     url = (
         f"https://www.alphavantage.co/query"
@@ -59,6 +70,8 @@ def fetch_prices(symbol):
 
 # ── call C binary with prices ─────────────────────────────────────
 def run_c_algorithms(prices):
+    if not os.path.exists(C_BINARY):
+        raise RuntimeError("GCC is required to compile algorithms/main.c before starting the app")
     int_prices = [int(p) for p in prices]
     args = [C_BINARY] + [str(p) for p in int_prices]
     result = subprocess.run(args, capture_output=True, text=True)
