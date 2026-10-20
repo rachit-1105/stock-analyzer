@@ -2,5 +2,6 @@ cache.json
 .env
 node_modules/
 .DS_Store
+__pycache__/
 algorithms/main
 algorithms/main.exe
