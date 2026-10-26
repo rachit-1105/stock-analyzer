@@ -67,6 +67,12 @@ Open <http://127.0.0.1:5003/> and search for a symbol such as `IBM`, `AAPL`, `RE
 
 The application compiles `algorithms/main.c` into a platform-specific executable when GCC is available. Generated binaries and the daily `cache.json` file are ignored by Git.
 
+## Deploy on Render
+
+This repository includes `render.yaml` for deployment on Render. Create a new Render Blueprint from the repository, then set `ALPHA_VANTAGE_API_KEY` in the service environment variables. Render installs the Python dependencies, compiles the C algorithm helper with GCC, and starts the app with Gunicorn.
+
+The free Render service may spin down when idle, and its local filesystem is ephemeral, so the daily cache is only a best-effort optimization.
+
 ## Algorithm overview
 
 ### Dynamic programming

@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: stock-analyzer
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && gcc -O2 -o algorithms/main algorithms/main.c
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT
+    envVars:
+      - key: ALPHA_VANTAGE_API_KEY
+        sync: false
